@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Rắn ma thuật 36 khối</title>
+<meta name="claude:search" content="Hướng dẫn 3D từng bước để xoay rắn ma thuật 36 khối (Rubik's Snake, Magic Snake) thành 10 hình như thiên nga, trái tim, ngôi sao, viên ngọc. Người xem chọn hình, bấm từng bước, kéo để xoay mô hình. Nền vàng, khối màu trong.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1730);--ink:light-dark(#241a3d,#f6f0ff);--stage:light-dark(#ffd95a,#382a5e);--soft:light-dark(#fff3c4,#2c2249);--go:light-dark(#c4206e,#ff7db6);--on:light-dark(#fff,#241a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 'Baloo 2',system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;margin:0}h1{font-size:clamp(26px,6vw,42px)}h2{font-size:26px}p{margin:0}
+button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px}
+button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.w{max-width:1000px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--stage);padding-top:16px}
+#stage{height:min(46vh,460px);min-height:270px;touch-action:none;cursor:grab;display:block;width:100%}
+#pick{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+#pick button{flex:none;width:104px;padding:4px 6px 8px;background:var(--soft);font-size:14px;line-height:1.15}
+#pick button[aria-pressed=true]{background:var(--go);color:var(--on)}
+#pick canvas{width:92px;height:76px;display:block}
+.row{display:flex;gap:8px;align-items:center}
+#say{min-height:112px;padding:14px 0 10px}#say b{font-size:21px;line-height:1.25;display:block}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:.25em}
+#bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;background:var(--go)}
+nav.row{padding:12px 0 8px}nav button{background:var(--soft);padding:0 16px}#next{flex:1;background:var(--go);color:var(--on);font-size:18px;min-height:52px}
+.sm button{font-size:15px;background:none;text-decoration:underline;padding:0 8px}
+</style>
+<header><div class="w"><h1>Rắn ma thuật 36 khối</h1><p id="note"></p></div><canvas id="stage" aria-label="Mô hình 3D, kéo để xoay"></canvas></header>
+<main class="w">
+<div id="say" aria-live="polite">Đang tải mô hình 3D…</div>
+<div id="bar"><i></i></div>
+<nav class="row"><button id="prev">Lùi</button><button id="next">Bước tiếp</button></nav>
+<div class="row sm" style="flex-wrap:wrap"><button id="again">Xem lại bước này</button><button id="zoom">Xem toàn cảnh</button><button id="end">Xem hình hoàn chỉnh</button><button id="zero">Làm từ đầu</button></div>
+<h2 style="margin-top:20px">Chọn hình, từ dễ đến khó</h2><div id="pick"></div>
+</main>
+<style>.how{background:var(--soft);margin-top:24px;padding:28px 0}.how li{margin-bottom:8px;max-width:65ch}ol{padding-left:22px}#list li{padding:3px 0}#list button{background:none;text-align:left;font-weight:500;min-height:44px;padding:0 6px}#list .cur{background:var(--stage)}</style>
+<section class="how"><div class="w"><h2>Cách cầm</h2><ol>
+<li>Duỗi rắn thành thanh thẳng như trong ảnh. Khối xanh dương ở đầu mút là <b>khối 1</b>, bên trái; khối xanh lá ở đầu kia là khối 36.</li>
+<li>Mỗi bước chỉ xoay một khớp, được khoanh vòng trắng. Tay trái giữ yên phần có khối 1, tay phải xoay toàn bộ phần còn lại.</li>
+<li><b>Về phía mình</b>: mép trên của phần bên phải lăn về phía ngực. <b>Ra xa</b>: lăn theo chiều ngược lại. 90° là một nấc, 180° là hai nấc.</li>
+<li>Trước mỗi bước, xoay cả con rắn trên tay cho giống mô hình. Mô hình luôn đặt khớp cần xoay nằm ngang.</li>
+<li>Nếu bị cấn, nới nhẹ khớp bên cạnh rồi trả lại, đừng bẻ mạnh.</li></ol></div></section>
+<section class="w" style="padding-block:28px"><h2>Tất cả các bước: <span id="lname"></span></h2><ol id="list"></ol></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const D=[{"id":"khung-vuong","name":"Khung vuông","note":"Bài khởi động, chỉ có 3 lần xoay.","steps":[[8,2],[17,2],[26,2]],"fw":[0.0,0.0,1.0],"up":[0.7809,-0.6247,0.0]},{"id":"trai-tim","name":"Trái tim","note":"Trái tim viền rỗng, cân xứng hai bên.","steps":[[3,2],[8,2],[17,2],[26,2],[31,2]],"fw":[0.0,0.0,1.0],"up":[0.1224,0.9925,0.0]},{"id":"cho","name":"Chú chó","note":"Hình phẳng, đứng được trên hai cụm chân.","steps":[[33,2],[32,2],[30,2],[29,2],[23,2],[22,2],[20,2],[15,2],[13,2],[12,2],[6,2],[4,2],[7,2]],"fw":[0.0,0.0,-1.0],"up":[-0.7071,0.7071,0.0]},{"id":"co-ba-la","name":"Cỏ ba lá","note":"Ba vòng lá ôm quanh tâm, mỗi lá lặp đúng một dãy màu.","steps":[[2,1],[3,-1],[6,2],[8,1],[9,-1],[11,2],[14,1],[15,-1],[20,1],[18,2],[21,-1],[23,2],[26,1],[27,-1],[32,1],[33,-1],[30,2]],"fw":[0.5774,0.5774,0.5774],"up":[-0.5661,0.7926,-0.2265]},{"id":"thien-nga","name":"Thiên nga","note":"Hình phẳng: cổ mảnh vươn cao từ thân dài.","steps":[[0,2],[2,2],[3,2],[5,2],[6,2],[8,2],[9,2],[11,2],[12,2],[14,2],[17,2],[20,2],[18,2],[21,2],[23,2],[27,2],[29,2],[30,2],[33,2]],"fw":[0.0,0.0,1.0],"up":[0.7071,-0.7071,0.0]},{"id":"tam-giac","name":"Tam giác lồng","note":"Khung tam giác bên ngoài, ba nan chụm vào giữa.","steps":[[33,2],[32,2],[30,2],[28,-1],[27,-1],[26,1],[25,1],[23,2],[21,2],[20,2],[18,2],[16,-1],[15,-1],[14,1],[13,1],[11,-2],[9,2],[8,2],[6,2],[4,-1],[3,-1],[2,1],[1,1]],"fw":[0.5774,-0.5774,0.5774],"up":[0.7926,0.2265,-0.5661]},{"id":"ngoi-sao","name":"Ngôi sao sáu cánh","note":"Vòng sao rỗng, nhìn chính diện là đẹp nhất.","steps":[[1,1],[2,-1],[3,2],[5,2],[7,-1],[8,1],[9,2],[11,2],[13,1],[14,-1],[15,2],[17,2],[19,-1],[20,1],[21,2],[23,-2],[25,1],[26,-1],[29,2],[27,2],[31,-1],[32,1],[33,2]],"fw":[0.5774,0.5774,-0.5774],"up":[0.2265,0.5661,0.7926]},{"id":"bong-hoa","name":"Bông hoa pha lê","note":"Các cánh xòe quanh nhụy, soi trước đèn rất nổi.","steps":[[1,1],[2,-1],[4,2],[5,2],[7,-1],[8,1],[10,2],[11,2],[13,1],[14,-1],[16,2],[17,2],[19,-1],[20,1],[22,2],[25,1],[23,-2],[26,-1],[28,2],[31,-1],[32,1],[29,2],[34,2]],"fw":[-0.5774,0.5774,0.5774],"up":[0.0,-0.7071,0.7071]},{"id":"vien-ngoc","name":"Viên ngọc","note":"Khối vòm đa diện, cầm vừa hai lòng bàn tay.","steps":[[34,2],[33,1],[32,2],[31,1],[30,-1],[28,-1],[29,-2],[27,2],[26,1],[23,-1],[22,2],[20,2],[21,1],[19,1],[18,-1],[16,-1],[17,-2],[15,2],[14,1],[11,-1],[10,-2],[8,2],[7,1],[6,-1],[9,1],[4,-1],[5,-2],[3,2],[2,1]],"fw":[-0.5774,0.5774,0.5774],"up":[0.1543,-0.6172,0.7715]},{"id":"vong-ngoc","name":"Vòng ngọc lục bảo","note":"Sáu mảng xanh lá lớn nổi đều quanh vòng, hợp với đúng bộ màu này.","steps":[[0,1],[1,1],[2,2],[3,-1],[4,-1],[5,1],[6,1],[7,2],[8,-1],[9,-1],[10,1],[11,-1],[13,1],[12,1],[14,2],[15,-1],[16,-1],[17,1],[18,1],[19,2],[20,-1],[21,-1],[22,1],[23,-1],[25,1],[24,1],[26,2],[27,-1],[28,-1],[29,1],[31,2],[30,1],[32,-1],[33,-1],[34,1]],"fw":[-0.5774,-0.5774,0.5774],"up":[-0.1543,0.7715,0.6172]}];
+const HEX=['#2456e0','#e8358c','#6fcbe6','#ff8f0f','#9a4fc4','#0fa67f'],CN=['xanh dương','hồng','xanh nhạt','cam','tím','xanh lá'];
+const $=i=>document.getElementById(i),V=(x,y,z)=>new THREE.Vector3(x,y,z),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cur=0,st=0,wide=false,free=null,from=0,t0=0,dirty=true;
+try{const s=JSON.parse(localStorage.ran36||'{}');const i=D.findIndex(d=>d.id===s.id);if(i>=0){cur=i;st=Math.min(s.st|0,D[i].steps.length)}}catch(e){}
+const chip=n=>`<span class="dot" style="background:${HEX[(n-1)%6]}"></span>${n} (${CN[(n-1)%6]})`;
+const txt=([j,q])=>`Xoay ${Math.abs(q)*90}° ${q>0?'về phía mình':'ra xa'}`;
+// chain pose: angles in quarter turns
+function pose(a){let p=V(0,0,0),i=V(1,0,0),o=V(0,1,0),r=[];for(let n=0;n<36;n++){r.push({p,i,o});if(n<35){const h=a[n]*Math.PI/2,q=p.clone().add(o),m=i.clone().multiplyScalar(Math.cos(h)).add(o.clone().cross(i).multiplyScalar(Math.sin(h)));p=q;i=o;o=m}}return r}
+function angles(d,k,f){const a=Array(35).fill(0);d.steps.forEach(([j,q],n)=>{if(n<k)a[j]=q;else if(n===k)a[j]=q*f});return a}
+function view(fw,up){const r=up.clone().cross(fw).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r,fw.clone().cross(r),fw)).invert()}
+const ren=new THREE.WebGLRenderer({canvas:$('stage'),antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.1,400),G=new THREE.Group();sc.add(G);
+sc.add(new THREE.HemisphereLight(0xffffff,0x9988aa,.75));const L=new THREE.DirectionalLight(0xffffff,.55);L.position.set(-3,6,8);sc.add(L);
+const e=.03,v=[[-.5+e,-.5+e*2.4],[-.5+e,.5-e],[.5-e*2.4,.5-e]],q3=[];
+const F=v.map(a=>[...a,.5-e]),B=v.map(a=>[...a,-.5+e]);
+for(const f of[[F[2],F[1],F[0]],[B[0],B[1],B[2]],...[[0,1],[1,2],[2,0]].flatMap(([a,b])=>[[F[a],F[b],B[b]],[F[a],B[b],B[a]]])])q3.push(...f.flat());
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(q3,3));geo.computeVertexNormals();
+const eg=new THREE.EdgesGeometry(geo),em=new THREE.LineBasicMaterial({color:0x1a1030,transparent:true,opacity:.55});
+const M=HEX.map(c=>new THREE.MeshPhongMaterial({color:c,shininess:70,specular:0x444444,side:THREE.DoubleSide}));
+const P=[...Array(36)].map((_,n)=>{const m=new THREE.Mesh(geo,M[n%6]);m.add(new THREE.LineSegments(eg,em));m.matrixAutoUpdate=false;G.add(m);return m});
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.86,.07,10,40),new THREE.MeshBasicMaterial({color:0xffffff}));G.add(ring);
+const ring2=new THREE.Mesh(new THREE.TorusGeometry(.86,.11,10,40),new THREE.MeshBasicMaterial({color:0x241a3d,side:THREE.BackSide}));ring.add(ring2);
+const Q=new THREE.Quaternion(),C=V(0,0,0);let R=6,Qt=new THREE.Quaternion(),Ct=V(0,0,0),Rt=6;
+function put(a){const r=pose(a);r.forEach((s,n)=>P[n].matrix.makeBasis(s.i,s.o,s.i.clone().cross(s.o)).setPosition(s.p));return r}
+function whole(r){const c=r.reduce((a,s)=>a.add(s.p),V(0,0,0)).multiplyScalar(1/36);return[c,Math.max(...r.map(s=>s.p.distanceTo(c)))+.7]}
+function finalQ(d){return new THREE.Quaternion().setFromEuler(new THREE.Euler(.2,-.2,0)).multiply(view(V(d.fw[0],d.fw[1],d.fw[2]),V(...d.up)))}
+function target(){const d=D[cur],r=pose(angles(d,st,0)),w=whole(r);
+ if(st>=d.steps.length){Qt=finalQ(d);[Ct,Rt]=w;return}
+ const s=r[d.steps[st][0]],o=s.o,b=new THREE.Quaternion().setFromEuler(new THREE.Euler(.32,-.28,0));
+ let up=V(0,1,0).applyQuaternion(Qt.clone().invert());up.sub(o.clone().multiplyScalar(up.dot(o)));if(up.length()<.2)up=s.i.clone();up.normalize();
+ Qt=b.multiply(view(o.clone().cross(up),up));
+ if(wide)[Ct,Rt]=w;else{Ct=s.p.clone().add(o.clone().multiplyScalar(.5));Rt=Math.min(w[1],5.2)}}
+function draw(w,h,rad){cam.aspect=w/h;cam.updateProjectionMatrix();const f=Math.min(1,cam.aspect);cam.position.set(0,0,rad/Math.sin(14*Math.PI/180)/f);G.quaternion.copy(Q);G.position.copy(C.clone().negate().applyQuaternion(Q));ren.render(sc,cam)}
+function size(){const c=$('stage'),w=c.clientWidth,h=c.clientHeight;ren.setSize(w,h,false);dirty=true}
+const ez=x=>x<.5?2*x*x:1-2*(1-x)**2;
+// a move plays: camera settles, then the joint turns and waits, looping
+function frame(now){requestAnimationFrame(frame);const d=D[cur],done=st>=d.steps.length;
+ const T=(now-t0)/1000;let f=0;if(!done){const c=T%4.2;f=calm?1:c<1?0:c<2.4?ez((c-1)/1.4):c<3.6?1:0}
+ const k=calm?1:.12;if(!free)Q.slerp(Qt,k);C.lerp(Ct,k);R+=(Rt-R)*k;
+ if(done&&T>4&&!dirty&&!drag)return;
+ paint(f);dirty=false}
+function paint(f){const d=D[cur],done=st>=d.steps.length,r=put(angles(d,st,f));ring.visible=!done;
+ if(!done){const s=r[d.steps[st][0]];ring.position.copy(s.p).add(s.o.clone().multiplyScalar(.5));ring.quaternion.setFromUnitVectors(V(0,0,1),s.o)}
+ const c=$('stage');draw(c.clientWidth,c.clientHeight,R)}
+function ui(){const d=D[cur],n=d.steps.length,done=st>=n;$('note').textContent=`${d.name}, ${n} bước. ${d.note}`;$('lname').textContent=d.name;
+ $('say').innerHTML=done?`<b>Xong: ${d.name}!</b>Kéo ngón tay trên mô hình để ngắm các mặt.`:`Bước ${st+1} trên ${n}<b>${txt(d.steps[st])}</b>Khớp giữa khối ${chip(d.steps[st][0]+1)} và ${chip(d.steps[st][0]+2)}`;
+ document.querySelector('#bar i').style.width=st/n*100+'%';$('next').textContent=done?'Hình kế tiếp':'Đã xoay, bước tiếp';$('prev').disabled=!st;$('zoom').textContent=wide?'Xem gần khớp':'Xem toàn cảnh';
+ document.querySelectorAll('#pick button').forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
+ document.querySelectorAll('#list button').forEach((b,i)=>b.classList.toggle('cur',i===st));
+ try{localStorage.ran36=JSON.stringify({id:d.id,st})}catch(e){}}
+function go(s){st=Math.max(0,Math.min(s,D[cur].steps.length));free=null;t0=performance.now();dirty=true;target();ui()}
+function list(){$('list').innerHTML=D[cur].steps.map((s,i)=>`<li><button data-s="${i}">${txt(s)}, giữa ${chip(s[0]+1)} và ${chip(s[0]+2)}</button></li>`).join('')}
+function choose(i,s){cur=i;list();go(s)}
+$('pick').innerHTML=D.map((d,i)=>`<button data-i="${i}"><canvas width="184" height="152"></canvas>${d.name}<br>${d.steps.length} bước</button>`).join('');
+ren.setPixelRatio(1);ren.setSize(184,152,false);ring.visible=false;
+D.forEach((d,i)=>{const r=put(angles(d,99,0));const[c,q]=whole(r);C.copy(c);Q.copy(finalQ(d));draw(184,152,q);document.querySelectorAll('#pick canvas')[i].getContext('2d').drawImage(ren.domElement,0,0)});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const ro=new ResizeObserver(size);ro.observe($('stage'));size();
+$('pick').onclick=e=>{const b=e.target.closest('button');if(b){choose(+b.dataset.i,0);st=D[cur].steps.length;go(st);$('next').textContent='Bắt đầu xoay hình này';$('next').dataset.start=1;$('say').innerHTML=`<b>${D[cur].name}</b>${D[cur].note} Đây là hình khi hoàn chỉnh.`;scrollTo({top:0,behavior:calm?'auto':'smooth'})}};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){delete $('next').dataset.start;go(+b.dataset.s);scrollTo({top:0})}};
+$('next').onclick=()=>{const b=$('next');if(b.dataset.start){delete b.dataset.start;go(0)}else if(st>=D[cur].steps.length)choose((cur+1)%D.length,0);else go(st+1)};
+const act=(i,f)=>$(i).onclick=()=>{delete $('next').dataset.start;f()};
+act('prev',()=>go(st-1));act('again',()=>go(st));act('zoom',()=>{wide=!wide;go(st)});act('end',()=>go(99));act('zero',()=>go(0));
+let drag=null;const S=$('stage');
+S.onpointerdown=e=>{drag=[e.clientX,e.clientY];S.setPointerCapture(e.pointerId)};
+S.onpointermove=e=>{if(!drag)return;free=1;const x=e.clientX-drag[0],y=e.clientY-drag[1];drag=[e.clientX,e.clientY];Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(y*.01,x*.01,0)));dirty=true};
+S.onpointerup=S.onpointercancel=()=>drag=null;
+window.__t=(i,s,f)=>{cur=i;list();go(s);Q.copy(Qt);C.copy(Ct);R=Rt;paint(f)};
+choose(cur,st);requestAnimationFrame(frame);
+}</script></body></html>
